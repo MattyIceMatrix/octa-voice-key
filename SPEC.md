@@ -6,7 +6,7 @@ Observe, Connect, Transform, Adapt.
 
 > **Nothing in this document has been built.** Every electrical, thermal and
 > latency figure is modelled, not measured, and the first unit does not exist.
-> The behaviour described below runs in simulation under 497 test functions and
+> The behaviour described below runs in simulation under 520 test functions and
 > 22 machine-checked Coq proofs. Where a number is modelled rather than
 > measured, this document says so on the line it appears. The full status page, the
 > design document and every audit finding live in the private working
@@ -46,7 +46,7 @@ accelerator; the stick unlocks a larger model and acts as an AI co-processor.
 ## 4. The governance model
 
 Every action the host can request carries a risk class from a catalogue of
-**120 typed actions**. An action not in the catalogue is refused —
+**122 typed actions**. An action not in the catalogue is refused —
 `DENY:untyped` — rather than guessed at.
 
 | Class | Signed approval | Dry run shown first | Read aloud before you agree |
@@ -62,7 +62,7 @@ authorise an unbounded destructive sequence.
 The approval token binds, inside the signature: the exact action, the plan
 hash, the preview hash, the machine fingerprint, an expiry, a single-use
 value, and the operator reference. Change any one of them after the press
-and the gate refuses. There are **23 distinct refusal reasons**, each
+and the gate refuses. There are **24 distinct refusal reasons**, each
 reported by name rather than as a generic failure.
 
 ## 5. Record

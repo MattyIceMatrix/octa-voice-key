@@ -90,13 +90,13 @@ obligation, and would rather shape the catalogue than receive it.
 
 **What they get:**
 
-- The full simulator — 120 typed actions, the policy, the gate with its 23
-  refusal reasons, 497 test functions.
+- The full simulator — 122 typed actions, the policy, the gate with its 24
+  refusal reasons, 520 test functions.
 - Two running demos: the device and the gate as an interactive, and a
   twenty-two second film of the flow.
 - the design document, the threat model, the security note, and the journal format with
   the export the public **Verifiable Log Checker** grades.
-- The audit log. All 359 findings, including every one of the author's own
+- The audit log. All 367 findings, including every one of the author's own
   errors, numbered — and the 22 machine-checked Coq proofs the gate's
   properties rest on, each one mapped to a theorem in its own file.
 
@@ -104,7 +104,7 @@ obligation, and would rather shape the catalogue than receive it.
 
 - Which actions are missing from the catalogue, and what class each should
   carry in their environment.
-- Which of the 23 refusals would fire so often it would be turned off — the
+- Which of the 24 refusals would fire so often it would be turned off — the
   most useful thing a design partner can say.
 - Whether an operator reference is enough, or whether their auditor needs
   something the device currently refuses to hold.
