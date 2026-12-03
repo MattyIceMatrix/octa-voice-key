@@ -6,7 +6,7 @@ Observe, Connect, Transform, Adapt.
 
 > **Nothing in this document has been built.** Every electrical, thermal and
 > latency figure is modelled, not measured, and the first unit does not exist.
-> The behaviour described below runs in simulation under 478 test functions and
+> The behaviour described below runs in simulation under 497 test functions and
 > 22 machine-checked Coq proofs. Where a number is modelled rather than
 > measured, this document says so on the line it appears. The full status page, the
 > design document and every audit finding live in the private working
@@ -152,7 +152,7 @@ what each one means for this device. The ones with teeth:
 
 | # | Decision | Deadline |
 |---|---|---|
-| 302 | Sealed shell versus the Battery Regulation: claim the Art. 11(3) derogation, make the cell user-replaceable, or remove it | **18 February 2027**, per unit |
+| 302 | Sealed shell versus the Battery Regulation. Art. 11(3)'s two limbs read in audit 67: the exemption, if it holds, rests on the real-time clock and the device's main function, not on tamper-evidence. Otherwise make the cell user-replaceable or remove it | **18 February 2027**, per unit |
 | 303 | ElektroG registration with stiftung ear | before the first sale |
 | 304 | Journal retention under GDPR | before the first unit holds real operator references |
 | 25 | Business structure and SOFA status | before any sale |
