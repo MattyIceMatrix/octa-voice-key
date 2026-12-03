@@ -6,7 +6,7 @@ Observe, Connect, Transform, Adapt.
 
 > **Nothing in this document has been built.** Every electrical, thermal and
 > latency figure is modelled, not measured, and the first unit does not exist.
-> The behaviour described below runs in simulation under 520 test functions and
+> The behaviour described below runs in simulation under 541 test functions and
 > 22 machine-checked Coq proofs. Where a number is modelled rather than
 > measured, this document says so on the line it appears. The full status page, the
 > design document and every audit finding live in the private working
@@ -48,6 +48,14 @@ accelerator; the stick unlocks a larger model and acts as an AI co-processor.
 Every action the host can request carries a risk class from a catalogue of
 **122 typed actions**. An action not in the catalogue is refused —
 `DENY:untyped` — rather than guessed at.
+
+Two surfaces, and they are different sizes. The **122** are what the device
+governs: anything a host agent asks for is typed, risk-classed and gated.
+**34** of them are currently reachable from a spoken phrase. The device
+governs more than it listens for, which is the right way round — an action
+nobody can utter is still refused when an agent requests it — but a
+specification for a voice device should not let one number stand for both
+(#372).
 
 | Class | Signed approval | Dry run shown first | Read aloud before you agree |
 |---|---|---|---|
