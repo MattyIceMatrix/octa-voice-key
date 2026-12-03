@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OCTA Voice Key — device demo</title>
+<style>
+:root{
+  --bg:#0b0e11; --panel:#12171c; --line:#222c34; --ink:#e7edf3;
+  --mut:#8ea0ae; --al:#b9c2c9; --al2:#7d878f;
+  --r0:#3f9d6a; --r1:#3f86c4; --r2:#c08a28; --r3:#c3443a;
+  --ok:#49b07a; --deny:#d2564b; --amber:#d8a33a;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:1.5rem;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--mut);font-size:.9rem;margin:0 0 18px}
+.sub b{color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;
+  color:var(--mut);margin:0 0 10px;font-weight:700}
+button{font:inherit;color:var(--ink);background:#1a2128;border:1px solid var(--line);
+  border-radius:8px;padding:.5rem .8rem;cursor:pointer}
+button:hover{background:#222b33}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:#1d4f36;border-color:#2b7250;font-weight:600}
+button.go:hover{background:#246242}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cmds{display:grid;gap:7px;margin-bottom:12px}
+.cmd{display:grid;grid-template-columns:34px 1fr;gap:9px;align-items:center;
+  text-align:left;padding:.5rem .6rem}
+.cmd[aria-pressed=true]{border-color:#3d586d;background:#1b2630}
+.cmd small{display:block;color:var(--mut);font-family:var(--mono);font-size:.72rem}
+.pill{font-family:var(--mono);font-size:.68rem;font-weight:700;text-align:center;
+  border-radius:5px;padding:.17rem 0;color:#07100b}
+.R0{background:var(--r0)}.R1{background:var(--r1)}.R2{background:var(--r2)}.R3{background:var(--r3)}
+.tog{display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:var(--mut);
+  cursor:pointer;user-select:none;padding:.18rem 0}
+.tog input{accent-color:#c3443a;width:15px;height:15px}
+.steps{display:grid;gap:5px;counter-reset:s}
+.step{display:grid;grid-template-columns:22px 1fr;gap:9px;padding:.42rem .5rem;
+  border-radius:7px;border:1px solid transparent;opacity:.33;transition:.22s}
+.step.on{opacity:1;background:#171f26;border-color:var(--line)}
+.step.done{opacity:.82}
+.step .n{font-family:var(--mono);font-size:.74rem;color:var(--mut);text-align:right}
+.step .t{font-size:.87rem}
+.step .d{display:block;font-family:var(--mono);font-size:.74rem;color:var(--mut);
+  margin-top:2px;word-break:break-word}
+.verdict{margin-top:12px;border-radius:9px;padding:.7rem .85rem;font-family:var(--mono);
+  font-size:.86rem;border:1px solid var(--line);background:#141a20;min-height:2.7rem}
+.verdict.allow{border-color:#2b7250;background:#122018;color:#8ee0b0}
+.verdict.deny{border-color:#7a2f29;background:#1f1312;color:#f0a39b}
+.verdict .why{display:block;color:var(--mut);font-size:.76rem;margin-top:.3rem;
+  font-family:inherit}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.73rem}
+th,td{text-align:left;padding:.3rem .4rem;border-bottom:1px solid #1b242b;
+  vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:.66rem;text-transform:uppercase;
+  letter-spacing:.06em}
+td.h{color:var(--mut);word-break:break-all}
+.note{color:var(--mut);font-size:.78rem;margin:10px 0 0}
+.note code{color:#b9cbd8}
+svg{display:block;width:100%;height:auto}
+.led{transition:fill .25s,opacity .25s}
+footer{margin-top:26px;color:var(--mut);font-size:.76rem;border-top:1px solid var(--line);
+  padding-top:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>OCTA Voice Key — device demo</h1>
+<p class="sub">Observe, Connect, Transform, Adapt. The gate below is the one in
+<b>sim/voice_key_sim.py</b>: <b>eight</b> of its 120 catalogued actions, its
+per-class policy unchanged, <b>thirteen</b> of its twenty-three refusal
+reasons, and a hash chain computed with SHA-256 in your browser rather than
+drawn. Every figure in that sentence is checked against the simulator by
+<b>sim/test_demo_matches_the_sim.py</b>, which is there because three of the
+eight actions on this page did not exist in the catalogue at all on the day
+it shipped. Press a command to run the seven-step flow.</p>
+
+<div class="grid">
+  <div>
+    <div class="card">
+      <h2>The device · 68 × 58 × 22 mm</h2>
+      <svg viewBox="0 0 340 300" role="img" aria-label="OCTA Voice Key front face">
+        <defs>
+          <linearGradient id="alu" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#c7cfd5"/><stop offset=".35" stop-color="#9aa4ac"/>
+            <stop offset=".55" stop-color="#b6bfc6"/><stop offset="1" stop-color="#7f8990"/>
+          </linearGradient>
+          <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2b3238"/><stop offset="1" stop-color="#1b2126"/>
+          </linearGradient>
+          <radialGradient id="glow"><stop offset="0" stop-color="#9fe6c0" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#9fe6c0" stop-opacity="0"/></radialGradient>
+        </defs>
+        <!-- polymer RF cap at the plug end, 8 mm deep / 58 mm span -->
+        <rect x="52" y="20" width="236" height="30" rx="9" fill="url(#cap)"/>
+        <rect x="150" y="8" width="40" height="16" rx="3" fill="#434c53"/>
+        <rect x="156" y="11" width="28" height="9" rx="4.5" fill="#2a3237"/>
+        <text x="196" y="20" font-size="8" fill="#6f7c85" font-family="monospace">USB-C</text>
+        <!-- machined body -->
+        <rect x="52" y="44" width="236" height="202" rx="16" fill="url(#alu)"/>
+        <rect x="58" y="50" width="224" height="190" rx="12" fill="none"
+              stroke="#6e7881" stroke-width="1" opacity=".55"/>
+        <circle id="ledGlow" cx="170" cy="112" r="52" fill="url(#glow)" opacity="0"/>
+        <!-- LED ring -->
+        <circle cx="170" cy="112" r="34" fill="none" stroke="#5f6a72" stroke-width="7"/>
+        <circle id="ring" class="led" cx="170" cy="112" r="34" fill="none"
+                stroke="#3f9d6a" stroke-width="5" opacity=".15"
+                stroke-dasharray="214" stroke-linecap="round"/>
+        <text id="ringTxt" x="170" y="116" text-anchor="middle" font-size="11"
+              font-family="monospace" fill="#3c454c">IDLE</text>
+        <!-- dual MEMS mic array, 40 mm baseline -->
+        <circle id="mic1" cx="112" cy="112" r="3.4" fill="#4a545c"/>
+        <circle id="mic2" cx="228" cy="112" r="3.4" fill="#4a545c"/>
+        <text x="170" y="158" text-anchor="middle" font-size="7.5" fill="#6b757d"
+              font-family="monospace">40 mm beamforming baseline</text>
+        <!-- 5 x 3 perforated grille over the speaker -->
+        <g id="grille" fill="#58626a">
+          <circle cx="146" cy="176" r="2.6"/><circle cx="158" cy="176" r="2.6"/>
+          <circle cx="170" cy="176" r="2.6"/><circle cx="182" cy="176" r="2.6"/>
+          <circle cx="194" cy="176" r="2.6"/>
+          <circle cx="146" cy="188" r="2.6"/><circle cx="158" cy="188" r="2.6"/>
+          <circle cx="170" cy="188" r="2.6"/><circle cx="182" cy="188" r="2.6"/>
+          <circle cx="194" cy="188" r="2.6"/>
+          <circle cx="146" cy="200" r="2.6"/><circle cx="158" cy="200" r="2.6"/>
+          <circle cx="170" cy="200" r="2.6"/><circle cx="182" cy="200" r="2.6"/>
+          <circle cx="194" cy="200" r="2.6"/>
+        </g>
+        <!-- capacitive approve button -->
+        <circle id="appr" cx="90" cy="206" r="15" fill="#6d777f" stroke="#555f67"/>
+        <text x="90" y="233" text-anchor="middle" font-size="7.5" fill="#6b757d"
+              font-family="monospace">APPROVE</text>
+        <!-- physical kill switch -->
+        <rect id="killSw" x="238" y="194" width="26" height="14" rx="7" fill="#4f5962"/>
+        <circle id="killKn" cx="245" cy="201" r="5.4" fill="#cdd5da"/>
+        <text x="251" y="223" text-anchor="middle" font-size="7.5" fill="#6b757d"
+              font-family="monospace">KILL</text>
+        <!-- mic mute: the listening LED shares this power rail -->
+        <rect id="muteSw" x="72" y="76" width="24" height="13" rx="6.5" fill="#4f5962"/>
+        <circle id="muteKn" cx="78.5" cy="82.5" r="5" fill="#cdd5da"/>
+        <circle id="listenLed" cx="106" cy="82.5" r="3.6" fill="#2a3237"/>
+        <text x="118" y="86" font-size="7.5" fill="#6b757d" font-family="monospace">MIC</text>
+        <text x="170" y="266" text-anchor="middle" font-size="9" fill="#7c868e"
+              font-family="monospace">OCTA-VK-1 · fw 0.1.0</text>
+      </svg>
+      <p class="note">The listening LED is wired to the microphone power rail, so
+      software cannot fake it (finding #54). Flip <code>MIC</code> and it goes
+      dark because the rail is cut, not because a flag changed.</p>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>The policy · POLICY_HOST_SETUP_V0</h2>
+      <table><thead><tr><th>class</th><th>approval</th><th>dry run</th>
+        <th>read-back</th><th>example</th></tr></thead><tbody>
+        <tr><td><span class="pill R0">R0</span></td><td>—</td><td>—</td><td>—</td>
+            <td class="h">inspect.ram</td></tr>
+        <tr><td><span class="pill R1">R1</span></td><td>required</td><td>—</td><td>—</td>
+            <td class="h">devenv.python</td></tr>
+        <tr><td><span class="pill R2">R2</span></td><td>required</td><td>required</td><td>—</td>
+            <td class="h">hardening.disable_root_ssh</td></tr>
+        <tr><td><span class="pill R3">R3</span></td><td>required</td><td>required</td>
+            <td>required</td><td class="h">storage.format_volume</td></tr>
+      </tbody></table>
+      <p class="note">Deny by default: an action with no class in the catalogue
+      is refused rather than guessed at — <code>DENY:untyped</code>.</p>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Break it on purpose</h2>
+      <label class="tog"><input type="checkbox" id="fKill">Kill switch thrown</label>
+      <label class="tog"><input type="checkbox" id="fMute">Microphone muted</label>
+      <label class="tog"><input type="checkbox" id="fReplay">Reuse the last approval (replay)</label>
+      <label class="tog"><input type="checkbox" id="fPlan">Host edits the plan after approval</label>
+      <label class="tog"><input type="checkbox" id="fPrev">Host skips the dry-run preview</label>
+      <label class="tog"><input type="checkbox" id="fRead">Skip the spoken read-back</label>
+      <label class="tog"><input type="checkbox" id="fMach">Approval carried to another machine</label>
+      <label class="tog"><input type="checkbox" id="fRehear">Rehearsal token presented as live</label>
+      <label class="tog"><input type="checkbox" id="fThermal">Thermal safe-stop</label>
+      <div class="row" style="margin-top:10px">
+        <button id="mute">Sound: on</button>
+        <button id="reset">Reset journal</button>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Say something to it</h2>
+      <div class="cmds" id="cmds"></div>
+      <div class="row">
+        <button class="go" id="run">Run the flow</button>
+        <span class="note" id="hint" style="margin:0"></span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>User flow · DESIGN.md §3</h2>
+      <div class="steps" id="steps"></div>
+      <div class="verdict" id="verdict">No action yet.</div>
+      <pre id="tok" style="display:none;margin:10px 0 0;padding:.7rem .85rem;
+        background:#0f151a;border:1px solid var(--line);border-radius:9px;
+        font-family:var(--mono);font-size:.74rem;color:#9ab6c8;overflow-x:auto;
+        white-space:pre-wrap;word-break:break-word"></pre>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Signed hash-chained journal <span id="jn" style="color:var(--mut)"></span></h2>
+      <div class="row" style="margin-bottom:10px">
+        <button id="verify">Recompute the chain</button>
+        <button id="tamper">Edit a record, leave its hash</button>
+      </div>
+      <div class="verdict" id="chain" style="margin:0 0 10px">Not checked.</div>
+      <table><thead><tr><th>seq</th><th>event</th><th>action</th><th>decision</th>
+        <th>prev</th><th>hash</th></tr></thead><tbody id="jrows">
+        <tr><td colspan="6" style="color:var(--mut)">empty — plug in to write the genesis record</td></tr>
+      </tbody></table>
+      <p class="note">Each <code>hash</code> is
+      <code>SHA-256(prev ‖ "|" ‖ canonical JSON of the record)</code>, computed here
+      by Web Crypto. Change one field and every hash after it stops matching —
+      which is the property <code>products/18-vlc-1-scorer</code> recomputes
+      rather than assumes.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+Simulated. No hardware exists yet. Risk classes, the per-class policy
+(<code>R0</code> no token · <code>R1</code> token · <code>R2</code> token and
+preview · <code>R3</code> token, preview and spoken read-back) and every refusal
+string on this page are taken from the product's own simulator and bound to it
+by a test. The ten refusals the page does not implement —
+<code>rate_limited</code>, <code>confusable_resource</code>,
+<code>os_disk_second_confirm</code> and six others — are in the device and not
+in this demo, which the test also states rather than leaving to be discovered. Sound is synthesised in the
+page; nothing is downloaded.
+</footer>
+</main>
+<script>
+"use strict";
+/* ---------------------------------------------------------------- audio
+   One AudioContext, and every cue is scheduled on its clock. The jingles
+   are harmonics of one fundamental: 2f 3f 4f 5f rising on insertion and
+   the same partials falling on removal, which is as literal a reading of
+   "simple harmonic" as the hardware deserves. */
+let ctx = null, muted = false;
+function audio(){
+  if (!ctx) { try { ctx = new (window.AudioContext||window.webkitAudioContext)(); }
+              catch(e){ return null; } }
+  if (ctx.state === "suspended") ctx.resume().catch(()=>{});
+  return ctx;
+}
+function tone(t0, f, dur, gain, type){
+  const c = audio(); if (!c || muted) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || "sine"; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function noise(t0, dur, gain, hz){
+  const c = audio(); if (!c || muted) return;
+  const n = Math.max(1, Math.floor(c.sampleRate * dur));
+  const buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+  for (let i=0;i<n;i++) d[i] = (Math.random()*2-1) * (1 - i/n);
+  const s = c.createBufferSource(); s.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = hz||900;
+  const g = c.createGain(); g.gain.value = gain;
+  s.connect(f).connect(g).connect(c.destination); s.start(t0);
+}
+const F0 = 220;
+function jingleIn(t0){                      // harmonics 1,2,3,4,5 ascending
+  [1,2,3,4,5].forEach((h,i)=>
+    tone(t0 + i*0.075, F0*h, 0.34 + i*0.05, 0.1 - i*0.011, "sine"));
+  tone(t0 + 0.30, F0*6, 0.5, 0.045, "triangle");
+}
+function jingleOut(t0){                     // the same partials, descending
+  [5,4,3,2,1].forEach((h,i)=>
+    tone(t0 + i*0.07, F0*h, 0.26 + i*0.04, 0.075 - i*0.008, "sine"));
+}
+const cue = {
+  wake:   t => { tone(t, 880, .09, .05, "triangle"); tone(t+.07, 1320, .12, .035, "sine"); },
+  speech: t => { for (let i=0;i<9;i++) noise(t + i*0.07, .06, .018, 500 + Math.random()*1400); },
+  plan:   t => { tone(t, 523, .1, .045); tone(t+.09, 659, .13, .04); },
+  preview:t => { tone(t, 392, .14, .05, "triangle"); },
+  readback:t=> { for (let i=0;i<5;i++) tone(t+i*0.13, 180+40*Math.sin(i), .11, .035, "sawtooth"); },
+  press:  t => { noise(t, .035, .09, 1700); tone(t+.02, 1046, .07, .04); },
+  mint:   t => { tone(t, 659, .1, .05); tone(t+.08, 988, .16, .045); },
+  allow:  t => { tone(t, 587, .12, .05); tone(t+.1, 880, .2, .05); },
+  deny:   t => { tone(t, 150, .3, .09, "square"); tone(t+.02, 106, .34, .06, "square"); },
+  latch:  t => { noise(t, .05, .07, 420); tone(t+.03, 294, .09, .03, "triangle"); },
+  seal:   t => { [1,3,5].forEach((h,i)=>tone(t+i*0.09, F0*h, .4, .05)); },
+};
+
+/* ------------------------------------------------------- the gate, ported
+   sim/voice_key_sim.py: CATALOG risk classes and POLICY_HOST_SETUP_V0. */
+const CATALOG = {
+  "inspect.ram":            "R0",
+  "octa_vlc.journal_export":"R0",
+  "devenv.python":          "R1",
+  "containers.docker":      "R1",
+  "network.firewall_rule":  "R2",
+  "users.sudo_grant":       "R2",
+  "hardening.disable_root_ssh": "R2",
+  "storage.format_volume":  "R3",
+};
+const POLICY = {
+  R0:{token:false,preview:false,readback:false},
+  R1:{token:true, preview:false,readback:false},
+  R2:{token:true, preview:true, readback:false},
+  R3:{token:true, preview:true, readback:true},
+};
+const POLICY_DIGEST = "ea28a6c3…";   // digest(POLICY_HOST_SETUP_V0) in the sim
+const FINGERPRINT = "FP-LAPTOP-A";
+
+function gate(st, action, token, previewHash, planHash, readback){
+  if (st.killed)                       return "DENY:kill_switch";
+  if (st.thermal === "SAFE_STOP")      return "DENY:thermal_safe_stop";
+  const risk = CATALOG[action.action];
+  if (!risk)                           return "DENY:untyped";
+  const need = POLICY[risk];
+  if (!need.token)                     return "ALLOW";
+  if (!token || !token.sigValid)       return "DENY:bad_or_missing_token";
+  const b = token.body;
+  if (b.kind !== "LIVE")               return "DENY:rehearsal_token_not_live";
+  if (st.used.has(b.nonce))            return "DENY:replay";
+  if (b.exp < st.rtc)                  return "DENY:expired";
+  if (b.fp !== FINGERPRINT)            return "DENY:wrong_machine";
+  if (JSON.stringify(b.res) !== JSON.stringify(action))
+                                       return "DENY:resource_mismatch";
+  if (b.plan !== planHash)             return "DENY:plan_changed";
+  if (b.preview !== null && b.preview !== previewHash)
+                                       return "DENY:preview_not_bound";
+  if (need.preview && previewHash === null) return "DENY:needs_preview";
+  if (need.readback && !readback)      return "DENY:needs_readback";
+  return "ALLOW";
+}
+const WHY = {
+  "DENY:kill_switch":"The physical kill switch cuts the gate before anything else is read. Nothing software says can reach past it.",
+  "DENY:thermal_safe_stop":"IEC 62368-1 handheld limits reached. The device stops approving rather than throttling quietly.",
+  "DENY:untyped":"Deny by default: an action with no risk class in the catalogue is refused, not guessed at.",
+  "DENY:bad_or_missing_token":"This class needs a signed approval and the host presented none, or one the key did not sign.",
+  "DENY:rehearsal_token_not_live":"A rehearsal token proves the flow was walked, never that a person approved the act.",
+  "DENY:replay":"That single-use value has been spent. One approval is one action.",
+  "DENY:expired":"The approval outlived its window. An approval with no clock is a standing permission.",
+  "DENY:wrong_machine":"The approval is bound to the machine it was minted on. It does not travel.",
+  "DENY:resource_mismatch":"The act presented is not the act approved, to the byte.",
+  "DENY:plan_changed":"The plan hash moved after approval, so the thing approved is no longer the thing asked for.",
+  "DENY:preview_not_bound":"A dry run was shown at approval time and a different one now — finding #61: bind the preview whenever one was shown.",
+  "DENY:needs_preview":"R2 and above require a dry-run diff before, not an explanation after.",
+  "DENY:needs_readback":"R3 is destructive, so the stick says it aloud and waits. Silence is not consent.",
+  "ALLOW":"Inside the approved scope, bound to this machine, this plan and this preview.",
+};
+
+/* --------------------------------------------------------------- journal */
+const enc = new TextEncoder();
+async function sha256(s){
+  const d = await crypto.subtle.digest("SHA-256", enc.encode(s));
+  return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function canon(o){                     // stable key order, like the sim
+  if (o === null || typeof o !== "object") return JSON.stringify(o);
+  if (Array.isArray(o)) return "[" + o.map(canon).join(",") + "]";
+  return "{" + Object.keys(o).sort().map(k => JSON.stringify(k)+":"+canon(o[k])).join(",") + "}";
+}
+const GENESIS = "0".repeat(64);
+const st = { killed:false, thermal:"OK", rtc:1000, used:new Set(),
+             prev:GENESIS, seq:0, records:[], lastToken:null, plugged:false };
+
+async function log(entry){
+  const rec = Object.assign({}, entry, {
+    seq: st.seq++, prev: st.prev, rtc: st.rtc,
+    device:{model:"OCTA-VK-1", firmware:"0.1.0", policy:POLICY_DIGEST},
+    key_id:"ed25519:56475aa75463474c",
+  });
+  rec.hash = await sha256(st.prev + "|" + canon(rec));
+  st.prev = rec.hash; st.records.push(rec); renderJournal();
+  return rec;
+}
+function renderJournal(){
+  const tb = document.getElementById("jrows");
+  document.getElementById("jn").textContent =
+    st.records.length ? "· " + st.records.length + " records · head " +
+      st.prev.slice(0,8) + "…" : "";
+  if (!st.records.length){
+    tb.innerHTML = '<tr><td colspan="6" style="color:var(--mut)">empty — plug in to write the genesis record</td></tr>';
+    return;
+  }
+  tb.innerHTML = st.records.map(r => {
+    const dec = r.decision || "";
+    const col = dec.startsWith("DENY") ? "var(--deny)"
+              : dec === "ALLOW" ? "var(--ok)" : "var(--mut)";
+    const bad = st.bad && st.bad.has(r.seq)
+      ? ' style="background:#1f1312"' : "";
+    return "<tr" + bad + "><td>" + r.seq + "</td><td>" + r.event + "</td><td>" +
+      (r.action ? r.action.action : "—") + '</td><td style="color:'+col+'">' +
+      (dec || "—") + '</td><td class="h">' + r.prev.slice(0,8) +
+      '…</td><td class="h">' + r.hash.slice(0,8) + "…</td></tr>";
+  }).join("");
+}
+
+/* ----------------------------------------------------------------- the UI */
+const COMMANDS = [
+  { say:"What is this laptop using its memory for?",
+    action:{action:"inspect.ram", args:{}} },
+  { say:"Set up a Python development environment.",
+    action:{action:"devenv.python", args:{version:"3.12"}} },
+  { say:"Block inbound connections on port 22.",
+    action:{action:"network.firewall_rule", args:{port:22, dir:"in", act:"drop"}} },
+  { say:"Wipe the scratch volume.",
+    action:{action:"storage.format_volume", args:{dev:"/dev/sdb1", fs:"ext4"}} },
+];
+let picked = 2;
+const STEPS = [
+  ["Plug in","the LED ring pulses: Observe"],
+  ["Speak the request","wake word, then on-device transcription"],
+  ["Plan and score","the model builds a typed plan; OCTA scores the risk"],
+  ["Dry run and read-back","the host shows a diff; destructive steps are spoken"],
+  ["Approve","one button press mints one signed, single-use, resource-bound approval"],
+  ["Execute","the host agent acts; anything outside scope is denied"],
+  ["Seal","the journal is sealed"],
+];
+function buildUI(){
+  document.getElementById("cmds").innerHTML = COMMANDS.map((c,i)=>{
+    const r = CATALOG[c.action.action];
+    return '<button class="cmd" data-i="'+i+'" aria-pressed="'+(i===picked)+'">'
+      + '<span class="pill '+r+'">'+r+'</span><span>“'+c.say+'”'
+      + "<small>"+c.action.action+"</small></span></button>";
+  }).join("");
+  document.querySelectorAll(".cmd").forEach(b=>b.onclick=()=>{
+    picked = +b.dataset.i; buildUI(); hint();
+  });
+  document.getElementById("steps").innerHTML = STEPS.map((s,i)=>
+    '<div class="step" id="st'+i+'"><span class="n">'+(i+1)+'</span><span>'
+    + '<span class="t">'+s[0]+'</span><span class="d" id="sd'+i+'">'+s[1]
+    + "</span></span></div>").join("");
+  hint();
+}
+function hint(){
+  const r = CATALOG[COMMANDS[picked].action.action], n = POLICY[r];
+  const needs = [n.token ? "a signed approval" : null,
+                 n.preview ? "a dry-run preview" : null,
+                 n.readback ? "a spoken read-back" : null].filter(Boolean);
+  document.getElementById("hint").textContent = needs.length
+    ? r + " needs " + needs.join(", ")
+    : r + " changes nothing, so it needs no approval";
+}
+const flags = id => document.getElementById(id).checked;
+function setRing(colour, label, pulse){
+  const ring = document.getElementById("ring");
+  ring.setAttribute("stroke", colour);
+  ring.setAttribute("opacity", pulse ? "1" : ".35");
+  document.getElementById("ringTxt").textContent = label;
+  document.getElementById("ringTxt").setAttribute("fill", colour);
+  document.getElementById("ledGlow").setAttribute("opacity", pulse ? ".9" : "0");
+}
+function stepOn(i, detail){
+  for (let k=0;k<STEPS.length;k++){
+    const el = document.getElementById("st"+k);
+    el.classList.toggle("on", k===i);
+    el.classList.toggle("done", k<i);
+  }
+  if (detail !== undefined) document.getElementById("sd"+i).textContent = detail;
+}
+const wait = ms => new Promise(r=>setTimeout(r, ms));
+function at(d){ const c = audio(); return c ? c.currentTime + d : 0; }
+
+let running = false;
+async function run(){
+  if (running) return; running = true;
+  const btn = document.getElementById("run"); btn.disabled = true;
+  audio();                                        // resumed inside a click
+  const cmd = COMMANDS[picked], risk = CATALOG[cmd.action.action];
+  const need = POLICY[risk];
+  st.killed = flags("fKill");
+  st.thermal = flags("fThermal") ? "SAFE_STOP" : "OK";
+  document.getElementById("killKn").setAttribute("cx", st.killed ? 257 : 245);
+  document.getElementById("killSw").setAttribute("fill", st.killed ? "#7a2f29" : "#4f5962");
+  const muteOn = flags("fMute");
+  document.getElementById("muteKn").setAttribute("cx", muteOn ? 89.5 : 78.5);
+  document.getElementById("listenLed").setAttribute("fill", muteOn ? "#2a3237" : "#49b07a");
+  const v = document.getElementById("verdict");
+  v.className = "verdict"; v.textContent = "running…";
+
+  /* 1 — plug in */
+  stepOn(0, "4.5 W from the port · journal genesis");
+  if (!st.plugged){ st.plugged = true; jingleIn(at(0.02)); }
+  setRing("#3f9d6a", "OBSERVE", true);
+  await log({event:"session.open", fingerprint:FINGERPRINT});
+  await wait(900);
+
+  /* 2 — speak */
+  stepOn(1, muteOn ? "microphone rail cut — nothing heard"
+                   : "“" + cmd.say + "”");
+  if (muteOn){
+    setRing("#8ea0ae", "MUTED", false);
+    cue.deny(at(0.02));
+    v.className = "verdict deny";
+    v.innerHTML = "NO INPUT<span class='why'>The mic-mute switch cuts the "
+      + "microphone power rail. The listening LED is on that same rail, so a "
+      + "dark LED is evidence rather than a claim.</span>";
+    btn.disabled = false; running = false; return;
+  }
+  cue.wake(at(0.02)); cue.speech(at(0.2));
+  setRing("#3f86c4", "CONNECT", true);
+  await wait(1200);
+
+  /* 3 — plan and score */
+  const planHash = (await sha256(canon([cmd.action]))).slice(0,16);
+  stepOn(2, cmd.action.action + " · " + risk + " · plan " + planHash + "…");
+  cue.plan(at(0.02));
+  setRing(risk==="R3"?"#c3443a":risk==="R2"?"#c08a28":"#3f86c4", risk, true);
+  await log({event:"plan.scored", action:cmd.action, risk:risk, plan:planHash});
+  await wait(1000);
+
+  /* 4 — dry run and read-back */
+  let previewHash = null, readback = false;
+  if (need.preview && !flags("fPrev")){
+    previewHash = (await sha256("preview|" + canon(cmd.action))).slice(0,16);
+    cue.preview(at(0.02));
+  }
+  if (need.readback && !flags("fRead")){ readback = true; cue.readback(at(0.25)); }
+  stepOn(3, [need.preview ? (previewHash ? "diff shown " + previewHash + "…"
+                                         : "host skipped the diff") : "no diff required",
+             need.readback ? (readback ? "read aloud, confirmed"
+                                       : "read-back skipped") : null]
+            .filter(Boolean).join(" · "));
+  await wait(need.readback ? 1200 : 800);
+
+  /* 5 — approve: mint one token */
+  let token = null;
+  if (need.token){
+    const nonce = flags("fReplay") && st.lastToken ? st.lastToken.body.nonce
+                                                   : "n-" + (st.seq*7919 % 100000);
+    token = { sigValid:true, body:{
+      kind: flags("fRehear") ? "REHEARSAL" : "LIVE",
+      nonce: nonce, exp: st.rtc + 60,
+      fp: flags("fMach") ? "FP-OTHER-B" : FINGERPRINT,
+      res: cmd.action, plan: planHash, preview: previewHash,
+      prin: "operator:unenrolled",
+    }};
+    cue.press(at(0.02)); cue.mint(at(0.12));
+    const tk = document.getElementById("tok");
+    tk.style.display = "block";
+    tk.textContent = "approval token (signed body)\n" +
+      JSON.stringify(token.body, null, 1);
+    stepOn(4, "nonce " + nonce + " · expires rtc " + token.body.exp
+              + " · bound to " + token.body.fp);
+    await log({event:"approval.minted", action:cmd.action, decision:"MINTED",
+               nonce:nonce, human_ref:token.body.prin});
+    if (flags("fReplay") && st.lastToken) st.used.add(nonce);
+    st.lastToken = token;
+  } else {
+    stepOn(4, risk + " changes nothing, so no approval is minted");
+    document.getElementById("tok").style.display = "none";
+  }
+  await wait(900);
+
+  /* 6 — execute: the gate decides */
+  const planNow = flags("fPlan")
+    ? (await sha256(canon([{action:cmd.action.action, args:{tampered:true}}]))).slice(0,16)
+    : planHash;
+  const verdict = gate(st, cmd.action, token, previewHash, planNow, readback);
+  stepOn(5, verdict);
+  if (verdict === "ALLOW"){
+    if (token) st.used.add(token.body.nonce);
+    cue.allow(at(0.02)); setRing("#49b07a", "ALLOW", true);
+  } else {
+    cue.deny(at(0.02)); setRing("#d2564b", "DENY", true);
+  }
+  await log({event:"action.decision", action:cmd.action, decision:verdict,
+             human_ref: token ? token.body.prin : undefined});
+  v.className = "verdict " + (verdict === "ALLOW" ? "allow" : "deny");
+  v.innerHTML = verdict + "<span class='why'>" + WHY[verdict] + "</span>";
+  await wait(1000);
+
+  /* 7 — seal */
+  stepOn(6, "chain head " + st.prev.slice(0,12) + "… · " + st.records.length
+            + " records");
+  cue.seal(at(0.02)); setRing("#6e7881", "SEALED", false);
+  await log({event:"journal.sealed", records:st.records.length});
+  btn.disabled = false; running = false;
+}
+
+/* Recomputation, which is the whole of finding #312 in two buttons: the
+   chain here is checked by hashing each record's own content again, not by
+   reading its hash field and nodding. Edit a record and leave its hash
+   alone and every structural property still holds — the links still agree,
+   the sequence has no gap, the order is unique — and only the arithmetic
+   notices. */
+async function recompute(){
+  let prev = GENESIS;
+  const bad = new Set();
+  for (const r of st.records){
+    const body = Object.assign({}, r); delete body.hash;
+    const h = await sha256(prev + "|" + canon(body));
+    if (h !== r.hash) bad.add(r.seq);
+    prev = r.hash;
+  }
+  return bad;
+}
+document.getElementById("verify").onclick = async () => {
+  const el = document.getElementById("chain");
+  if (!st.records.length){
+    el.className = "verdict"; el.textContent = "Nothing to check yet.";
+    return;
+  }
+  const bad = await recompute();
+  st.bad = bad; renderJournal();
+  if (!bad.size){
+    el.className = "verdict allow";
+    el.innerHTML = "VERIFIED · " + st.records.length + " of " +
+      st.records.length + " records reproduce from their own content"
+      + "<span class='why'>Every hash is the hash of the record beside it. "
+      + "This is what the structural checks never asked.</span>";
+    cue.seal(at(0.02));
+  } else {
+    el.className = "verdict deny";
+    el.innerHTML = "ALTERED · record " + [...bad].join(", ") +
+      " contradicts the chain"
+      + "<span class='why'>The link fields still agree with each other and "
+      + "the sequence still has no gap, so every structural check still "
+      + "passes. Only recomputing the hash from the content catches it.</span>";
+    cue.deny(at(0.02));
+  }
+};
+document.getElementById("tamper").onclick = () => {
+  const el = document.getElementById("chain");
+  const target = st.records.find(r => r.event === "action.decision");
+  if (!target){
+    el.className = "verdict";
+    el.textContent = "Run the flow first, so there is a decision to edit.";
+    return;
+  }
+  target.decision = target.decision === "ALLOW" ? "DENY:replay" : "ALLOW";
+  if (target.action) target.action = {action:"storage.format_volume",
+                                      args:{dev:"/dev/sda1", fs:"ext4"}};
+  st.bad = null; renderJournal();
+  el.className = "verdict";
+  el.innerHTML = "Record " + target.seq + " now says something else, and its "
+    + "hash and the links either side of it were not touched."
+    + "<span class='why'>Press “Recompute the chain”. Nothing else on this "
+    + "page can tell.</span>";
+  cue.press(at(0.02));
+};
+document.getElementById("run").onclick = run;
+document.getElementById("mute").onclick = (e) => {
+  muted = !muted; e.target.textContent = "Sound: " + (muted ? "off" : "on");
+};
+document.getElementById("reset").onclick = () => {
+  st.prev = GENESIS; st.seq = 0; st.records = []; st.used = new Set();
+  st.lastToken = null; st.bad = null;
+  document.getElementById("tok").style.display = "none";
+  document.getElementById("chain").className = "verdict";
+  document.getElementById("chain").textContent = "Not checked.";
+  if (st.plugged) { st.plugged = false; jingleOut(at(0.02)); }
+  setRing("#3f9d6a", "IDLE", false);
+  document.getElementById("verdict").className = "verdict";
+  document.getElementById("verdict").textContent = "No action yet.";
+  stepOn(-1); renderJournal();
+};
+buildUI(); renderJournal();
+</script>
+</body>
+</html>

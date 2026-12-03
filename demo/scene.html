@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OCTA Voice Key — 3D scene</title>
+<style>
+:root{--bg:#07090b;--ink:#e8eef4;--mut:#8b9aa6;--line:#1e262d;
+ --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:1060px;margin:0 auto;padding:20px 14px 50px}
+h1{font-size:1.45rem;margin:0 0 2px}
+p.sub{color:var(--mut);font-size:.88rem;margin:0 0 14px}
+.stage{position:relative;border:1px solid var(--line);border-radius:12px;
+ overflow:hidden;background:#05070a;aspect-ratio:16/9}
+canvas{display:block;width:100%;height:100%}
+.cap{position:absolute;left:0;right:0;bottom:0;padding:16px 18px 14px;
+ background:linear-gradient(transparent,rgba(3,5,7,.88) 42%);
+ font-size:1rem;letter-spacing:.005em;min-height:76px}
+.cap .who{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;
+ letter-spacing:.14em;color:#6f8190;display:block;margin-bottom:3px}
+.cap .txt{display:block;max-width:60ch}
+.badge{position:absolute;top:12px;left:14px;font-family:var(--mono);font-size:.66rem;
+ letter-spacing:.12em;color:#7c8c99;text-transform:uppercase}
+.clock{position:absolute;top:12px;right:14px;font-family:var(--mono);font-size:.66rem;
+ color:#55666f}
+.bar{position:absolute;left:0;bottom:0;height:3px;background:#3f86c4;width:0;
+ transition:width .08s linear}
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;
+ cursor:pointer}
+.beat{cursor:pointer}
+.beat:hover{color:#cfe0ec;border-color:#39505f}
+.start{position:absolute;inset:0;display:grid;place-items:center;
+ background:rgba(4,6,9,.86);cursor:pointer;text-align:center}
+.start b{display:block;font-size:1.15rem;margin-bottom:6px}
+.start span{color:var(--mut);font-size:.84rem;max-width:40ch;display:block}
+.ctl{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:#141b21;border:1px solid var(--line);
+ border-radius:8px;padding:.45rem .8rem;cursor:pointer}
+button:hover{background:#1c252d}
+.beats{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.beat{font-family:var(--mono);font-size:.68rem;color:#5d6d79;border:1px solid var(--line);
+ border-radius:5px;padding:.2rem .45rem}
+.beat.on{color:#cfe0ec;border-color:#39505f;background:#121b22}
+.note{color:var(--mut);font-size:.79rem;margin-top:14px;border-top:1px solid var(--line);
+ padding-top:12px}
+.note code{color:#b6c9d6}
+</style>
+</head>
+<body>
+<main>
+<h1>OCTA Voice Key — 3D scene</h1>
+<p class="sub">A product film in twenty-two seconds: a spoken request, the plan
+scored, the stick plugged in, the machine curtailed to what was approved, the
+journal sealed, the stick pulled out. Rendered here with no 3D library and no
+downloaded audio — every face is projected in the page and every sound is
+synthesised in it, on the same clock, so picture and sound cannot drift.</p>
+
+<div class="stage" id="stage">
+  <canvas id="cv" width="1600" height="900"></canvas>
+  <div class="badge" id="badge">OCTA-VK-1 · KEY MODE · 4.5 W</div>
+  <div class="clock" id="clock">00.0</div>
+  <div class="cap"><span class="who" id="who">Scene</span><span class="txt" id="txt">Press play.</span></div>
+  <div class="bar" id="bar"></div>
+  <div class="start" id="start"><div>
+    <b>▶ Play the scene</b>
+    <span>22 seconds, with sound. A browser only lets a page make sound after
+    you click, so the click is the one thing the film needs from you.</span>
+  </div></div>
+</div>
+
+<div class="ctl">
+  <button id="replay">Replay</button>
+  <button id="sound">Sound: on</button>
+  <button id="slow">Speed: 1×</button>
+</div>
+<div class="beats" id="beats"></div>
+
+<p class="note">The device is drawn to its specification in
+<code>DESIGN.md</code>: a machined aluminium box <b>68 × 58 × 22 mm</b> with an
+LED ring, a 5 × 3 grille of Ø1 mm perforations over the speaker, a dual MEMS
+microphone array on a 40 mm baseline, a capacitive approve button, a physical
+kill switch, and the polymer RF cap at the plug end that keeps the radio out of
+the Faraday cage. The jingles are harmonics of one 220 Hz fundamental —
+ascending on insertion, the same partials descending on removal.</p>
+</main>
+<script>
+"use strict";
+/* ============================================================== audio ===
+   One context, one clock. Every cue is scheduled against ctx.currentTime
+   and the animation reads its time from the same place, so the picture is
+   locked to the sound rather than chasing it. */
+let ctx=null, muted=false;
+function audio(){
+  if(!ctx){ try{ ctx = new (window.AudioContext||window.webkitAudioContext)(); }
+            catch(e){ return null; } }
+  if(ctx.state==="suspended") ctx.resume().catch(()=>{});
+  return ctx;
+}
+function tone(t0,f,dur,g0,type,detune){
+  const c=audio(); if(!c||muted) return;
+  const o=c.createOscillator(), g=c.createGain();
+  o.type=type||"sine"; o.frequency.value=f; if(detune) o.detune.value=detune;
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(g0,t0+0.014);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g).connect(c.destination); o.start(t0); o.stop(t0+dur+0.03);
+}
+function noise(t0,dur,g0,hz,q){
+  const c=audio(); if(!c||muted) return;
+  const n=Math.max(1,Math.floor(c.sampleRate*dur));
+  const b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=c.createBufferSource(); s.buffer=b;
+  const f=c.createBiquadFilter(); f.type="bandpass"; f.frequency.value=hz||800;
+  f.Q.value=q||1.2;
+  const g=c.createGain(); g.gain.value=g0;
+  s.connect(f).connect(g).connect(c.destination); s.start(t0);
+}
+const F0=220;
+/* the two jingles: harmonics of one fundamental, up then down */
+function jingleIn(t0){
+  [1,2,3,4,5].forEach((h,i)=>tone(t0+i*0.075,F0*h,0.36+i*0.05,0.105-i*0.012,"sine"));
+  tone(t0+0.30,F0*6,0.55,0.04,"triangle");
+  noise(t0,0.05,0.05,2600,3);                      // the click of the connector
+}
+function jingleOut(t0){
+  noise(t0,0.05,0.045,2200,3);
+  [5,4,3,2,1].forEach((h,i)=>tone(t0+i*0.07,F0*h,0.28+i*0.045,0.08-i*0.009,"sine"));
+}
+const cue={
+  speech:(t,n)=>{ for(let i=0;i<(n||10);i++)
+      noise(t+i*0.075,0.062,0.02,460+Math.random()*1500,2); },
+  type:  t=>{ for(let i=0;i<7;i++) noise(t+i*0.055,0.016,0.035,2400,4); },
+  score: t=>{ tone(t,523,0.1,0.045); tone(t+0.09,784,0.16,0.04); },
+  warn:  t=>{ tone(t,330,0.18,0.05,"triangle"); tone(t+0.16,262,0.22,0.04,"triangle"); },
+  read:  t=>{ for(let i=0;i<6;i++) tone(t+i*0.14,165+28*Math.sin(i*1.7),0.1,0.03,"sawtooth"); },
+  press: t=>{ noise(t,0.03,0.08,1800,5); tone(t+0.02,1046,0.07,0.04); },
+  mint:  t=>{ tone(t,659,0.1,0.05); tone(t+0.08,988,0.18,0.045); },
+  latch: t=>{ noise(t,0.045,0.06,380,2); tone(t+0.025,294,0.1,0.028,"triangle"); },
+  deny:  t=>{ tone(t,150,0.3,0.085,"square"); tone(t+0.02,106,0.34,0.055,"square"); },
+  seal:  t=>{ [1,3,5].forEach((h,i)=>tone(t+i*0.09,F0*h,0.45,0.05)); },
+};
+
+/* ================================================================ 3D ===
+   A painter's-algorithm renderer, about ninety lines. No library: the
+   scene is a box on a desk and a laptop, and a dependency for that would
+   be a dependency to keep. */
+const V={
+  sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+  add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],
+  mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+  cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+  norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];},
+};
+const cv=document.getElementById("cv"), g2=cv.getContext("2d");
+const W=cv.width, H=cv.height;
+const cam={pos:[0,300,600], target:[0,60,-60], f:900, basis:null};
+function rebuild(){
+  const f=V.norm(V.sub(cam.target,cam.pos));
+  const r=V.norm(V.cross(f,[0,1,0]));
+  const u=V.cross(r,f);
+  cam.basis=[r,u,f];
+}
+function project(p){
+  const rel=V.sub(p,cam.pos), b=cam.basis;
+  const z=Math.max(30, V.dot(rel,b[2]));
+  return [W/2 + V.dot(rel,b[0])*cam.f/z, H/2 - V.dot(rel,b[1])*cam.f/z, z];
+}
+const LIGHT=V.norm([-0.40,0.78,0.48]);
+const RIM=V.norm([0.62,0.30,-0.72]);        // cool fill from behind right
+function shade(normal, base, spec){
+  const n=V.norm(normal);
+  const diff=Math.max(0,V.dot(n,LIGHT));
+  let k=0.40+0.60*diff;
+  if(spec){
+    const view=V.norm([0,0.4,1]);
+    const h=V.norm(V.add(LIGHT,view));
+    k += spec*Math.pow(Math.max(0,V.dot(n,h)),26);
+  }
+  const rim=Math.pow(Math.max(0,V.dot(n,RIM)),2.2)*0.30;
+  return base.map((c,i)=> i<3
+    ? Math.max(0,Math.min(255,Math.round(c*k + rim*(i===2?150:120))))
+    : c);
+}
+const faces=[];
+let deskTop=null;                      // the desk polygon, for reflections
+function quad(a,b,c,d,base,spec,tag){
+  const n=V.cross(V.sub(b,a),V.sub(d,a));
+  faces.push({pts:[a,b,c,d],base:base,spec:spec,n:n,tag:tag});
+}
+function box(o,s,base,spec,tag){           // o = min corner, s = size
+  const [x,y,z]=o,[w,h,d]=s;
+  const p=[[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z],
+           [x,y,z+d],[x+w,y,z+d],[x+w,y+h,z+d],[x,y+h,z+d]];
+  quad(p[4],p[5],p[6],p[7],base,spec,tag+":front");
+  quad(p[1],p[0],p[3],p[2],base,spec,tag+":back");
+  quad(p[0],p[4],p[7],p[3],base,spec,tag+":left");
+  quad(p[5],p[1],p[2],p[6],base,spec,tag+":right");
+  quad(p[3],p[7],p[6],p[2],base,spec,tag+":top");
+  quad(p[0],p[1],p[5],p[4],base,spec,tag+":bottom");
+}
+const rgb=c=>"rgb("+(c[0]|0)+","+(c[1]|0)+","+(c[2]|0)+")";
+const HAZE=[13,18,23];
+function hazed(c,d){
+  const k=Math.max(0,Math.min(.58,(d-430)/820));
+  return [c[0]+(HAZE[0]-c[0])*k, c[1]+(HAZE[1]-c[1])*k, c[2]+(HAZE[2]-c[2])*k];
+}
+function mean(q,i){ return q.reduce((s,p)=>s+p[i],0)/q.length; }
+
+/* One face. A flat polygon filled flat looks like cardboard, so the fill is
+   a gradient along the projected light direction and the lit edge carries a
+   thin highlight -- which is most of what reads as metal. */
+function paintFace(f, alpha, mirror){
+  const pts = mirror ? f.pts.map(p=>[p[0],-p[1],p[2]]) : f.pts;
+  const n   = mirror ? [f.n[0],-f.n[1],f.n[2]] : f.n;
+  const q=pts.map(project);
+  const d=mean(q,2);
+  const base=hazed(shade(n,f.base,f.spec),d);
+  const cx=mean(q,0), cy=mean(q,1);
+  const centre=[mean(pts,0),mean(pts,1),mean(pts,2)];
+  const lp=project(V.add(centre,V.mul(LIGHT,42)));
+  let dx=lp[0]-cx, dy=lp[1]-cy;
+  const len=Math.hypot(dx,dy)||1; dx/=len; dy/=len;
+  let r=0; for(const pt of q) r=Math.max(r,Math.hypot(pt[0]-cx,pt[1]-cy));
+  const gr=g2.createLinearGradient(cx-dx*r,cy-dy*r,cx+dx*r,cy+dy*r);
+  gr.addColorStop(0,   rgb(base.map(c=>c*0.74)));
+  gr.addColorStop(0.5, rgb(base));
+  gr.addColorStop(1,   rgb(base.map(c=>Math.min(255,c*1.30))));
+  g2.globalAlpha=alpha===undefined?1:alpha;
+  g2.beginPath(); g2.moveTo(q[0][0],q[0][1]);
+  for(let i=1;i<q.length;i++) g2.lineTo(q[i][0],q[i][1]);
+  g2.closePath(); g2.fillStyle=gr; g2.fill();
+  if(alpha===undefined||alpha>0.6){
+    g2.strokeStyle="rgba(0,0,0,.33)"; g2.lineWidth=1; g2.stroke();
+    const up=V.norm(n)[1];
+    if(up>0.4){                                  // a lit rim on upward edges
+      g2.strokeStyle="rgba(234,243,250,"+(0.10+0.26*up)+")";
+      g2.lineWidth=1.5; g2.stroke();
+    }
+  }
+  g2.globalAlpha=1;
+}
+function sorted(){
+  return faces.map(f=>({f:f,d:mean(f.pts.map(project),2)}))
+              .sort((a,b)=>b.d-a.d).map(x=>x.f);
+}
+function drawFaces(){ for(const f of sorted()) paintFace(f); }
+
+/* The desk: one polygon with its own gradient, a pool of light under the
+   screen, and the objects mirrored into it at low alpha. A hard-edged
+   matte slab is the single thing that made this look like a diagram. */
+function drawDesk(){
+  const c=[[-1500,0,-1300],[1500,0,-1300],[1500,0,560],[-1500,0,560]].map(project);
+  deskTop=c;
+  g2.beginPath(); g2.moveTo(c[0][0],c[0][1]);
+  for(let i=1;i<4;i++) g2.lineTo(c[i][0],c[i][1]);
+  g2.closePath();
+  const gr=g2.createLinearGradient(0,c[0][1],0,c[2][1]);
+  gr.addColorStop(0,"#080b0e"); gr.addColorStop(.26,"#141a20");
+  gr.addColorStop(.66,"#222b33"); gr.addColorStop(1,"#303b45");
+  g2.fillStyle=gr; g2.fill();
+}
+function clipDesk(){
+  if(!deskTop) return;
+  g2.beginPath(); g2.moveTo(deskTop[0][0],deskTop[0][1]);
+  for(let i=1;i<4;i++) g2.lineTo(deskTop[i][0],deskTop[i][1]);
+  g2.closePath(); g2.clip();
+}
+function drawReflections(){
+  g2.save(); clipDesk();
+  const order=faces.map(f=>({f:f,d:mean(f.pts.map(p=>project([p[0],-p[1],p[2]])),2)}))
+                   .sort((a,b)=>b.d-a.d);
+  for(const o of order){
+    if(o.f.tag.startsWith("desk")) continue;
+    const h=mean(o.f.pts,1);
+    paintFace(o.f, Math.max(0,0.52-h*0.0020), true);
+  }
+  const g=g2.createLinearGradient(0,H*0.50,0,H);
+  g.addColorStop(0,"rgba(14,19,24,0)"); g.addColorStop(.55,"rgba(14,19,24,.60)");
+  g.addColorStop(1,"rgba(14,19,24,.96)");
+  g2.fillStyle=g; g2.fillRect(0,0,W,H);
+  g2.restore();
+}
+/* Contact shadow: softer and wider the further the thing is off the desk,
+   which is the cue that says "this is hovering" without a caption. */
+function shadowAt(cx,cz,r,height,strength){
+  const c=project([cx - LIGHT[0]*height*0.8, 0.4, cz - LIGHT[2]*height*0.8]);
+  const e=project([cx+r - LIGHT[0]*height*0.8, 0.4, cz - LIGHT[2]*height*0.8]);
+  const rp=Math.max(6,Math.hypot(e[0]-c[0],e[1]-c[1]))*(1+height/150);
+  const a=Math.max(0.05,(strength||0.55)*(1-height/240));
+  const g=g2.createRadialGradient(c[0],c[1],1,c[0],c[1],rp);
+  g.addColorStop(0,"rgba(0,0,0,"+a+")");
+  g.addColorStop(.6,"rgba(0,0,0,"+a*0.45+")");
+  g.addColorStop(1,"rgba(0,0,0,0)");
+  g2.save(); clipDesk();
+  g2.fillStyle=g; g2.beginPath();
+  g2.ellipse(c[0],c[1],rp,rp*0.42,0,0,7); g2.fill();
+  g2.restore();
+}
+/* a filled circle lying in a plane, projected -- the LED ring, the mic
+   ports and the perforations */
+function disc(centre,u,v,r,fill,stroke,lw){
+  const n=28, pts=[];
+  for(let i=0;i<n;i++){
+    const a=i/n*Math.PI*2;
+    pts.push(V.add(centre,V.add(V.mul(u,Math.cos(a)*r),V.mul(v,Math.sin(a)*r))));
+  }
+  const q=pts.map(project);
+  g2.beginPath(); g2.moveTo(q[0][0],q[0][1]);
+  for(let i=1;i<n;i++) g2.lineTo(q[i][0],q[i][1]);
+  g2.closePath();
+  if(fill){ g2.fillStyle=fill; g2.fill(); }
+  if(stroke){ g2.strokeStyle=stroke; g2.lineWidth=lw||3; g2.stroke(); }
+}
+
+/* ====================================================== screen texture ===
+   The laptop screen is a planar rectangle, so an offscreen canvas maps
+   onto it with an affine transform taken from three of its corners. */
+const tex=document.createElement("canvas"); tex.width=680; tex.height=440;
+const tg=tex.getContext("2d");
+function paintScreen(S){
+  tg.fillStyle="#0c141c"; tg.fillRect(0,0,680,440);
+  const sh=tg.createLinearGradient(0,0,0,440);
+  sh.addColorStop(0,"rgba(58,96,128,.20)"); sh.addColorStop(1,"rgba(58,96,128,0)");
+  tg.fillStyle=sh; tg.fillRect(0,0,680,440);
+  tg.fillStyle="#17222c"; tg.fillRect(0,0,680,34);
+  tg.fillStyle="#88a3b6"; tg.font="600 15px ui-monospace,monospace";
+  tg.fillText("FP-LAPTOP-A", 14, 23);
+  tg.fillText(S.octa ? "OCTA · ENFORCING" : "OCTA · observing", 460, 23);
+  if(S.octa){ tg.fillStyle="#49b07a"; tg.fillRect(440,12,10,10); }
+
+  if(S.mic){                                        // listening
+    tg.strokeStyle="#3f86c4"; tg.lineWidth=3;
+    for(let i=0;i<34;i++){
+      const h=10+36*Math.abs(Math.sin(i*0.7+S.t*7))*(S.micAmp||1);
+      tg.beginPath(); tg.moveTo(60+i*17,230-h/2); tg.lineTo(60+i*17,230+h/2); tg.stroke();
+    }
+    tg.fillStyle="#9fc3dd"; tg.font="17px ui-monospace,monospace";
+    tg.fillText("listening…", 60, 300);
+  }
+  if(S.plan){                                       // the typed plan
+    tg.fillStyle="#8fb4cc"; tg.font="15px ui-monospace,monospace";
+    const lines=[
+      "plan v1  2 steps",
+      "1  network.firewall_rule  {port:22, dir:in, act:drop}",
+      "2  storage.format_volume  {dev:/dev/sdb1, fs:ext4}",
+    ];
+    tg.fillStyle="#a9c8de";
+    lines.slice(0,S.plan).forEach((l,i)=>tg.fillText(l,34,80+i*26));
+    if(S.risk){
+      tg.fillStyle="#c08a28"; tg.fillRect(34,164,38,20);
+      tg.fillStyle="#0a1016"; tg.font="700 13px ui-monospace,monospace";
+      tg.fillText("R2",42,179);
+      tg.fillStyle="#c3443a"; tg.fillRect(82,164,38,20);
+      tg.fillStyle="#0a1016"; tg.fillText("R3",90,179);
+      tg.fillStyle="#9fb6c6"; tg.font="14px ui-monospace,monospace";
+      tg.fillText("R2 needs a dry run · R3 needs a dry run and a spoken read-back",
+                  132,179);
+    }
+  }
+  if(S.diff){
+    tg.fillStyle="#0e1a14"; tg.fillRect(34,196,612,74);
+    tg.strokeStyle="#2b7250"; tg.strokeRect(34,196,612,74);
+    tg.font="14px ui-monospace,monospace";
+    tg.fillStyle="#7fd3a4"; tg.fillText("+ DROP in tcp/22            (0 connections live)",46,220);
+    tg.fillStyle="#f0a39b"; tg.fillText("- /dev/sdb1  ext4  118 GB   WILL BE ERASED",46,242);
+    tg.fillStyle="#6f8899"; tg.fillText("preview 2543443ebb601143…",46,262);
+  }
+  if(S.tiles){                                      // the appliances
+    const names=["inbound tcp/22","scratch volume","docker socket",
+                 "package installs","sudoers","ssh policy"];
+    const after=["closed","unmounted","read-only","token required",
+                 "frozen","key-only"];
+    names.forEach((nm,i)=>{
+      const x=34+(i%3)*206, y=288+Math.floor(i/3)*68;
+      const cut=S.tiles>i;
+      tg.fillStyle=cut?"#10191f":"#16222b"; tg.fillRect(x,y,194,56);
+      tg.strokeStyle=cut?"#2f4a3c":"#24323c"; tg.strokeRect(x,y,194,56);
+      tg.fillStyle=cut?"#55707f":"#9ab4c6"; tg.font="13px ui-monospace,monospace";
+      tg.fillText(nm,x+10,y+21);
+      tg.fillStyle=cut?"#64c495":"#4a5e6b"; tg.font="700 13px ui-monospace,monospace";
+      tg.fillText(cut?("▣ "+after[i]):"open",x+10,y+42);
+    });
+  }
+  if(S.denyFlash>0){
+    tg.fillStyle="rgba(195,68,58,"+(0.15+0.2*S.denyFlash)+")"; tg.fillRect(0,34,680,406);
+    tg.fillStyle="#ffd9d4"; tg.font="700 19px ui-monospace,monospace";
+    tg.fillText("DENY:resource_mismatch",34,180);
+    tg.font="14px ui-monospace,monospace"; tg.fillStyle="#f0b4ad";
+    tg.fillText("the agent asked for /dev/sda1 — not the volume approved",34,206);
+  }
+  if(S.sealed){
+    tg.fillStyle="#0d141a"; tg.fillRect(34,196,612,74);
+    tg.strokeStyle="#39505f"; tg.strokeRect(34,196,612,74);
+    tg.fillStyle="#9fc3dd"; tg.font="15px ui-monospace,monospace";
+    tg.fillText("journal sealed · 7 records · chain head 6ba5507c3c21…",46,226);
+    tg.fillStyle="#6f8899"; tg.font="13px ui-monospace,monospace";
+    tg.fillText("every record signed · one approval, spent",46,250);
+  }
+}
+function drawScreenQuad(A,B,D){               // A tl, B tr, D bl (world)
+  const a=project(A), b=project(B), d=project(D);
+  const ux=(b[0]-a[0])/tex.width,  uy=(b[1]-a[1])/tex.width;
+  const vx=(d[0]-a[0])/tex.height, vy=(d[1]-a[1])/tex.height;
+  g2.save(); g2.setTransform(ux,uy,vx,vy,a[0],a[1]);
+  g2.drawImage(tex,0,0); g2.restore();
+  g2.setTransform(1,0,0,1,0,0);
+}
+
+/* ============================================================= scene ===
+   Millimetres. The stick is 68 x 58 x 22 as specified; the laptop is
+   drawn around it rather than the other way round. */
+/* A laptop has no upward-facing port, so the stick does not pretend to go
+   into one: it lowers into a small aluminium port block on the desk beside
+   the laptop, which is what a USB-C stick on a desk actually meets. */
+const PORT=[160,14,-45];
+function buildScene(S){
+  faces.length=0;
+  box([-170,0,-150],[340,15,236],[104,111,118],0.55,"lid");     // laptop base
+  box([-146,13.6,-126],[292,1.6,132],[31,36,41],0.12,"well");   // key well
+  box([-46,14.4,24],[92,1.0,50],[78,85,92],0.35,"trackpad");
+  const th=0.40;                                                 // screen tilt
+  const sh=178, sz=-150;
+  const top=[ -165, Math.cos(th)*sh+15, sz - Math.sin(th)*sh ];
+  box([-170,10,sz-9],[340,6,9],[92,99,106],0.42,"hinge");
+  box([118,0,-85],[84,14,72],[88,95,102],0.5,"portblock");
+  box([142,13.2,-60],[36,2,30],[17,20,24],0.08,"slot");
+  // screen slab, as four corners
+  const bl=[-165,15,sz], br=[165,15,sz];
+  const tl=[top[0],top[1],top[2]], tr=[165,top[1],top[2]];
+  quad(bl,br,tr,tl,[24,28,33],0.14,"screenbezel");
+  // stick
+  const p=S.stick;
+  box([p[0]-34,p[1]-29,p[2]-11],[68,58,22],[136,144,152],0.8,"stick");
+  box([p[0]-29,p[1]-37,p[2]-11],[58,8,22],[40,46,52],0.3,"cap");
+  box([p[0]-6,p[1]-44,p[2]-3.5],[12,7,7],[92,100,107],0.5,"plug");
+  /* the panel inside its bezel: inset along the screen's own axes, so the
+     image does not run to the edge of the lid, which no laptop does */
+  const ax=V.mul(V.norm(V.sub(br,bl)),11);
+  const ay=V.mul(V.norm(V.sub(tl,bl)),10);
+  return {tl:tl,tr:tr,bl:bl,br:br,
+          itl:V.sub(V.add(tl,ax),ay), itr:V.sub(V.sub(tr,ax),ay),
+          ibl:V.add(V.add(bl,ax),ay)};
+}
+/* A keyboard is the one thing that tells an eye "laptop" in a frame this
+   small, and five rows of projected quads cost nothing. */
+function drawKeys(){
+  const y=14.5, x0=-140, z0=-120, kw=18.4, kd=18.4, gap=2.2;
+  for(let r=0;r<5;r++){
+    const cols = r===4 ? 9 : 14;
+    const span = cols*(kw+gap)-gap;
+    const sx = r===4 ? -span/2 : x0;
+    for(let c=0;c<cols;c++){
+      const w = (r===4 && c===4) ? kw*3.4 : kw;
+      if(r===4 && c>4 && c<7) continue;
+      const x = r===4 ? sx+c*(kw+gap) : sx+c*(kw+gap);
+      const z = z0+r*(kd+gap);
+      const q=[[x,y,z],[x+w,y,z],[x+w,y,z+kd],[x,y,z+kd]].map(project);
+      const g=g2.createLinearGradient(q[0][0],q[0][1],q[2][0],q[2][1]);
+      g.addColorStop(0,"rgba(96,105,114,.95)"); g.addColorStop(1,"rgba(56,63,70,.95)");
+      g2.beginPath(); g2.moveTo(q[0][0],q[0][1]);
+      for(let i=1;i<4;i++) g2.lineTo(q[i][0],q[i][1]);
+      g2.closePath(); g2.fillStyle=g; g2.fill();
+      g2.strokeStyle="rgba(10,13,16,.75)"; g2.lineWidth=1; g2.stroke();
+    }
+  }
+}
+function overlayStick(S){
+  const p=S.stick, z=p[2]+11.4;             // just proud of the front face
+  const u=[1,0,0], v=[0,1,0];
+  /* a chamfer: the machined face plate sits a little proud of the body and
+     catches the light on its own, which is what stops the box reading as a
+     box. Drawn here rather than as geometry because it is 0.6 mm deep. */
+  const fp=[[p[0]-28,p[1]-23,z-0.6],[p[0]+28,p[1]-23,z-0.6],
+            [p[0]+28,p[1]+23,z-0.6],[p[0]-28,p[1]+23,z-0.6]].map(project);
+  const gf=g2.createLinearGradient(fp[0][0],fp[0][1],fp[2][0],fp[2][1]);
+  gf.addColorStop(0,"rgba(220,229,236,.13)");
+  gf.addColorStop(.5,"rgba(168,177,185,.04)");
+  gf.addColorStop(1,"rgba(104,113,121,.13)");
+  g2.beginPath(); g2.moveTo(fp[0][0],fp[0][1]);
+  for(let i=1;i<4;i++) g2.lineTo(fp[i][0],fp[i][1]);
+  g2.closePath(); g2.fillStyle=gf; g2.fill();
+  g2.strokeStyle="rgba(255,255,255,.11)"; g2.lineWidth=1.1; g2.stroke();
+  const col=S.ring||"#3a444c";
+  /* The face is 68 x 58, so everything on it is placed in millimetres from
+     its centre rather than by eye: ring at +12, the two MEMS ports on the
+     40 mm baseline either side of it, the 5 x 3 grille below, and the two
+     controls at the bottom corners. */
+  disc([p[0],p[1]+12,z-0.4],u,v,13.5,"rgba(20,25,30,.6)");        // pocket
+  disc([p[0],p[1]+12,z],u,v,11,null,"#5a646c",5.5);               // ring body
+  if(S.ringOn) disc([p[0],p[1]+12,z+0.2],u,v,11,null,col,4);      // ring lit
+  disc([p[0]-20,p[1]+12,z],u,v,1.6,"#262e35");                    // MEMS mics,
+  disc([p[0]+20,p[1]+12,z],u,v,1.6,"#262e35");                    // 40 mm apart
+  for(let r=0;r<3;r++) for(let c=0;c<5;c++)                       // 5 x 3 grille
+    disc([p[0]-12+c*6,p[1]-6-r*6,z],u,v,1.2,"#2b343b");
+  disc([p[0]-25,p[1]-10,z],u,v,4,S.pressed?"#74c79a":"#646e76","#49535a",1.3);
+  disc([p[0]+25,p[1]-10,z],u,v,3.5,"#4b555c");                    // kill switch
+}
+
+/* ========================================================== timeline === */
+const BEATS=[
+  [0.0,"Scene","A laptop on a desk, and a machined aluminium box the size of a card wallet."],
+  [1.4,"Operator","“Block inbound connections on port 22, then wipe the scratch volume.”"],
+  [4.2,"Voice Key","On-device transcription. The model builds a typed plan — two steps, nothing inferred."],
+  [5.6,"OCTA","Risk scored from the catalogue: R2 for the firewall rule, R3 for the format. Deny by default until both are satisfied."],
+  [7.0,"Voice Key","The host shows a dry run. The stick reads the destructive step aloud, because R3 is not something to approve in silence."],
+  [9.0,"Scene","The stick goes in."],
+  [10.2,"Voice Key","The LED ring pulses: Observe. 4.5 W from the port, journal open."],
+  [11.2,"Operator","One press. One signed, single-use, resource-bound approval — bound to this machine, this plan, this preview."],
+  [12.4,"OCTA","Connect, Transform, Adapt. The machine is curtailed to what was approved, one appliance at a time."],
+  [16.4,"OCTA","Anything outside that scope is refused — including by the agent that holds the approval."],
+  [18.0,"Voice Key","The journal is sealed. Seven records, each signed, hash-chained to the one before it."],
+  [19.8,"Scene","Out. The approval is spent, the evidence leaves with you."],
+  [21.4,"OCTA","Observe · Connect · Transform · Adapt"],
+];
+let t0=null, raf=null, speed=1, started=false, still=false;
+const S={stick:[150,30,120], ring:"#3f9d6a", ringOn:false, pressed:false,
+         mic:false, plan:0, risk:false, diff:false, tiles:0, octa:false,
+         denyFlash:0, sealed:false, t:0, micAmp:1};
+function clockNow(){
+  /* ctx directly, never audio(): a context created before the user's click
+     is a context the browser leaves suspended, and the still frame drawn at
+     load has no business making one. */
+  if(t0===null) return 0;
+  if(ctx) return (ctx.currentTime - t0)*speed;
+  return (performance.now()/1000 - t0)*speed;
+}
+const CUES=[
+  [1.50, t=>cue.speech(t,16)],
+  [4.30, cue.type], [4.90, cue.type],
+  [5.70, cue.score], [6.20, cue.warn],
+  [7.30, cue.read],
+  [9.55, jingleIn],                       // exactly at contact
+  [11.25, cue.press], [11.40, cue.mint],
+  [12.60, cue.latch], [13.15, cue.latch], [13.70, cue.latch],
+  [14.25, cue.latch], [14.80, cue.latch], [15.35, cue.latch],
+  [16.50, cue.deny],
+  [18.10, cue.seal],
+  [19.95, jingleOut],                     // exactly at separation
+];
+let drone=null;
+function startDrone(){
+  const c=audio(); if(!c||muted) return; stopDrone();
+  const g=c.createGain(); g.gain.value=0.0;
+  const lp=c.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=320;
+  const a=c.createOscillator(), b=c.createOscillator();
+  a.type="sine"; a.frequency.value=55; b.type="sine"; b.frequency.value=82.5;
+  b.detune.value=-6;
+  a.connect(lp); b.connect(lp); lp.connect(g).connect(c.destination);
+  a.start(); b.start();
+  /* room tone, then a swell while the machine is being curtailed */
+  g.gain.setValueAtTime(0.0,t0);
+  g.gain.linearRampToValueAtTime(0.022,t0+1.2);
+  g.gain.linearRampToValueAtTime(0.022,t0+12.0);
+  g.gain.linearRampToValueAtTime(0.055,t0+15.6);
+  g.gain.linearRampToValueAtTime(0.018,t0+18.4);
+  g.gain.linearRampToValueAtTime(0.0,t0+22.0);
+  drone={a:a,b:b,g:g};
+}
+function stopDrone(){
+  if(!drone) return;
+  try{ drone.a.stop(); drone.b.stop(); }catch(e){}
+  drone=null;
+}
+function schedule(from){
+  const c=audio(); if(!c) return;
+  for(const [tt,fn] of CUES) if(tt>=from) fn(t0+tt);
+  startDrone();
+}
+function ease(x){ return x<0?0:x>1?1:x*x*(3-2*x); }
+function lerp3(a,b,k){ return [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k, a[2]+(b[2]-a[2])*k]; }
+
+function frame(){
+  const t=clockNow(); S.t=t;
+  /* camera: a slow dolly in, then a drift left as the stick travels */
+  /* the stick: rest, lift, travel, insert, dwell, withdraw */
+  const seated=[PORT[0],PORT[1]+44,PORT[2]];      // plug bottom meets the slot
+  const rest=[-128,30,70], lift=[-128,124,70];
+  const above=[seated[0],seated[1]+78,seated[2]];
+  const out=[seated[0]+40,seated[1]+150,seated[2]+90];
+  if(t<8.4) S.stick=rest;
+  else if(t<8.9) S.stick=lerp3(rest,lift,ease((t-8.4)/0.5));
+  else if(t<9.3) S.stick=lerp3(lift,above,ease((t-8.9)/0.4));
+  else if(t<9.6) S.stick=lerp3(above,seated,ease((t-9.3)/0.3));
+  else if(t<19.9) S.stick=seated;
+  else if(t<20.35) S.stick=lerp3(seated,above,ease((t-19.9)/0.45));
+  else S.stick=lerp3(above,out,ease((t-20.35)/1.2));
+
+  /* the camera: a slow push in, then a lean onto the stick for the two
+     beats where the device is the subject, then back out so the screen
+     can be read again while it is curtailed. */
+  const k1=ease((t-0.2)/6), k2=ease((t-8.2)/2.6), k3=ease((t-18.6)/3);
+  let pos=[ 78*k2 - 40*k3, 300-34*k1-16*k2, 600-54*k1-86*k2+60*k3 ];
+  let tgt=[ 86*k2-40*k3, 60-16*k1+2*k2, -60-4*k2 ];
+  const hero=Math.max(0, Math.min(ease((t-9.1)/0.9), 1-ease((t-11.8)/1.0)));
+  if(hero>0){
+    const p=S.stick;
+    pos=lerp3(pos,[p[0]+96, p[1]+54, p[2]+176],hero);
+    tgt=lerp3(tgt,[p[0]-2, p[1]+6, p[2]],hero);
+  }
+  cam.pos=pos; cam.target=tgt;
+  rebuild();
+
+  S.mic = t>1.3 && t<4.3;  S.micAmp = 0.5+0.5*Math.sin(t*3);
+  S.plan = t>4.2 ? (t>4.9 ? 3 : 2) : 0;
+  S.risk = t>5.6;
+  S.diff = t>7.0 && t<12.2;
+  S.octa = t>12.3;
+  S.tiles = t>12.5 ? Math.min(6, Math.floor((t-12.5)/0.55)+1) : 0;
+  S.denyFlash = (t>16.4 && t<17.8) ? Math.max(0,1-(t-16.4)/1.4) : 0;
+  S.sealed = t>18.0 && t<19.9;
+  S.pressed = t>11.2 && t<11.7;
+
+
+  S.ringOn = t>9.6 && t<20.0;
+  S.ring = S.denyFlash>0 ? "#d2564b"
+         : t>18.0 ? "#6e7881"
+         : t>12.4 ? "#49b07a"
+         : t>11.2 ? "#c08a28" : "#3f9d6a";
+
+  /* paint, back to front: sky, desk, what the desk reflects, the shadows
+     things cast on it, then the things themselves, then the light they
+     give off. */
+  g2.setTransform(1,0,0,1,0,0);
+  g2.imageSmoothingQuality="high";
+  const sky=g2.createRadialGradient(W*0.5,H*0.26,40,W*0.5,H*0.26,W*0.78);
+  sky.addColorStop(0,"#121a21"); sky.addColorStop(.55,"#0a1015");
+  sky.addColorStop(1,"#05080a");
+  g2.fillStyle=sky; g2.fillRect(0,0,W,H);
+  const sc=buildScene(S);
+  drawDesk();
+  /* the screen throws a pool of light onto the deck in front of it */
+  (function(){
+    const c=project([0,2,-40]);
+    const pool=g2.createRadialGradient(c[0],c[1],10,c[0],c[1],W*0.34);
+    pool.addColorStop(0,"rgba(96,146,186,.16)");
+    pool.addColorStop(1,"rgba(96,146,186,0)");
+    g2.save(); clipDesk(); g2.fillStyle=pool; g2.fillRect(0,0,W,H); g2.restore();
+  })();
+  drawReflections();
+  shadowAt(0,-30,210,2,0.62);                       // the laptop
+  shadowAt(160,-49,56,2,0.5);                       // the port block
+  shadowAt(S.stick[0],S.stick[2],40,Math.max(0,S.stick[1]-44),0.6);
+  drawFaces();
+  drawKeys();
+  paintScreen(S);
+  drawScreenQuad(sc.itl,sc.itr,sc.ibl);
+  (function(){                                      // glass, and the bezel glow
+    const a=project(sc.itl), b=project(sc.itr), d=project(sc.ibl);
+    const gl=g2.createLinearGradient(a[0],a[1],d[0],d[1]);
+    gl.addColorStop(0,"rgba(255,255,255,.055)");
+    gl.addColorStop(.42,"rgba(255,255,255,.012)");
+    gl.addColorStop(1,"rgba(255,255,255,0)");
+    g2.save(); g2.beginPath(); g2.moveTo(a[0],a[1]); g2.lineTo(b[0],b[1]);
+    g2.lineTo(b[0]+(d[0]-a[0]),b[1]+(d[1]-a[1])); g2.lineTo(d[0],d[1]);
+    g2.closePath(); g2.fillStyle=gl; g2.fill(); g2.restore();
+    const c=[(a[0]+b[0])/2,(a[1]+d[1])/2];
+    const bl=g2.createRadialGradient(c[0],c[1],20,c[0],c[1],Math.hypot(b[0]-a[0],b[1]-a[1])*0.8);
+    bl.addColorStop(0,"rgba(86,138,180,.13)"); bl.addColorStop(1,"rgba(86,138,180,0)");
+    g2.fillStyle=bl; g2.fillRect(0,0,W,H);
+  })();
+  overlayStick(S);
+  if(S.ringOn){                           // the ring's own bloom, twice over
+    const p=S.stick, c=project([p[0],p[1]+12,p[2]+12]);
+    for(const [rad,al] of [[26,"7a"],[74,"22"]]){
+      const r=g2.createRadialGradient(c[0],c[1],2,c[0],c[1],rad);
+      r.addColorStop(0,S.ring+al); r.addColorStop(1,"transparent");
+      g2.fillStyle=r; g2.beginPath(); g2.arc(c[0],c[1],rad,0,7); g2.fill();
+    }
+  }
+  /* a title at the head and a card at the tail, so it begins and ends like
+     something rather than cutting in and out */
+  (function(){
+    const fade=(a,b)=> Math.max(0, Math.min(1, Math.min((t-a)/0.45,(b-t)/0.5)));
+    const head=fade(-0.3,1.6), tail=t>20.9 ? Math.min(1,(t-20.9)/0.7) : 0;
+    if(head>0||tail>0){
+      const k=Math.max(head,tail);
+      g2.globalAlpha=k*(tail>0?0.9:0.78);
+      g2.fillStyle="#04070a"; g2.fillRect(0,0,W,H);
+      g2.globalAlpha=k;
+      g2.textAlign="center";
+      if(tail>0){
+        g2.fillStyle="#dbe6ef"; g2.font="300 54px ui-monospace,monospace";
+        g2.fillText("Observe · Connect · Transform · Adapt", W/2, H/2-6);
+        g2.fillStyle="#6b7f8d"; g2.font="22px ui-monospace,monospace";
+        g2.fillText("OCTA-VK-1 · simulated · no hardware exists yet",
+                    W/2, H/2+52);
+      } else {
+        g2.fillStyle="#e8eef4"; g2.font="600 72px ui-monospace,monospace";
+        g2.fillText("OCTA VOICE KEY", W/2, H/2-4);
+        g2.fillStyle="#6b7f8d"; g2.font="24px ui-monospace,monospace";
+        g2.fillText("68 × 58 × 22 mm · key mode · 4.5 W", W/2, H/2+48);
+      }
+      g2.textAlign="start"; g2.globalAlpha=1;
+    }
+  })();
+  (function(){                                      // vignette
+    const v=g2.createRadialGradient(W/2,H*0.46,H*0.30,W/2,H*0.46,W*0.74);
+    v.addColorStop(0,"rgba(0,0,0,0)"); v.addColorStop(1,"rgba(0,0,0,.62)");
+    g2.fillStyle=v; g2.fillRect(0,0,W,H);
+  })();
+
+  /* captions, on the same clock */
+  let b=BEATS[0];
+  for(const x of BEATS) if(t>=x[0]) b=x;
+  document.getElementById("who").textContent=b[1];
+  document.getElementById("txt").textContent=b[2];
+  document.getElementById("clock").textContent=Math.max(0,t).toFixed(1).padStart(4,"0");
+  document.getElementById("bar").style.width=Math.min(100,t/22*100)+"%";
+  [...document.querySelectorAll(".beat")].forEach((el,i)=>
+    el.classList.toggle("on", BEATS[i]===b));
+  document.getElementById("badge").textContent = t>9.6 && t<20
+    ? "OCTA-VK-1 · PLUGGED · 4.5 W" : "OCTA-VK-1 · KEY MODE";
+
+  if(still){ raf=null; return; }
+  if(t<23) raf=requestAnimationFrame(frame);
+  else { raf=null; stopDrone(); }
+}
+function play(from){
+  still=false; from=from||0;
+  if(raf) cancelAnimationFrame(raf);
+  stopDrone();
+  const c=audio();
+  const now = c ? c.currentTime : performance.now()/1000;
+  t0 = now + 0.12 - from;
+  schedule(from);
+  frame();
+}
+document.getElementById("beats").innerHTML =
+  BEATS.map(b=>'<span class="beat">'+b[0].toFixed(1)+"s · "+b[1]+"</span>").join("");
+document.getElementById("start").onclick=(e)=>{
+  e.currentTarget.style.display="none"; started=true; play(0);
+};
+document.getElementById("replay").onclick=()=>{ if(started) play(0); };
+/* the beat chips and the progress bar are both ways of saying "from here" */
+document.getElementById("beats").addEventListener("click",(e)=>{
+  const el=e.target.closest(".beat"); if(!el||!started) return;
+  play(Math.max(0, BEATS[[...el.parentNode.children].indexOf(el)][0]-0.25));
+});
+document.getElementById("stage").addEventListener("click",(e)=>{
+  if(!started) return;
+  const r=e.currentTarget.getBoundingClientRect();
+  if(e.clientY < r.bottom-14) return;              // only the bar at the foot
+  play(Math.max(0,(e.clientX-r.left)/r.width*22));
+});
+document.addEventListener("keydown",(e)=>{
+  if(e.code==="Space"){ e.preventDefault(); if(started) play(0); }
+});
+document.getElementById("sound").onclick=(e)=>{
+  muted=!muted; e.target.textContent="Sound: "+(muted?"off":"on");
+  if(muted) stopDrone();
+};
+document.getElementById("slow").onclick=(e)=>{
+  speed = speed===1 ? 0.5 : 1;
+  e.target.textContent="Speed: "+(speed===1?"1×":"0.5×");
+};
+/* one still frame before play, so the stage is not an empty box */
+still=true; t0=0; frame(); t0=null;
+</script>
+</body>
+</html>

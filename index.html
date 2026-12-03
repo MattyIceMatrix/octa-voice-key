@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OCTA Voice Key — a USB device that holds the approval</title>
+<meta name="description" content="Speak a request. It scores the risk, shows a dry run, reads destructive steps aloud, and mints one signed, single-use approval when you press its button. Simulated; no hardware built yet.">
+<meta property="og:title" content="OCTA Voice Key">
+<meta property="og:description" content="One press. One signed, single-use approval.">
+<meta property="og:image" content="press/linkedin_wide.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#07090b;--panel:#10161b;--line:#1d262d;--ink:#e8eef4;--mut:#8b9aa6;
+ --grn:#6ed6a2;--r0:#3f9d6a;--r1:#3f86c4;--r2:#c08a28;--r3:#c3443a;
+ --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:0 20px 80px}
+header{max-width:860px;margin:0 auto;padding:46px 20px 0}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.17em;
+ text-transform:uppercase;color:#7c8c99;margin:0 0 10px}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.08;margin:0 0 14px;
+ letter-spacing:-.02em}
+h1 span{color:var(--mut);display:block;font-weight:600}
+.lede{font-size:1.14rem;color:#b8c8d4;max-width:60ch;margin:0 0 26px}
+.hero{display:block;width:100%;height:auto;border:1px solid var(--line);
+ border-radius:14px;margin:8px 0 30px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+a.btn{display:inline-block;text-decoration:none;color:var(--ink);
+ background:#162029;border:1px solid #27353f;border-radius:10px;
+ padding:.72rem 1.1rem;font-weight:600}
+a.btn:hover{background:#1d2a34;border-color:#35495a}
+a.btn.go{background:#17412f;border-color:#2b7250}
+a.btn.go:hover{background:#1d523b}
+.sub{color:var(--mut);font-size:.85rem;margin:6px 0 40px}
+h2{font-size:1.32rem;margin:46px 0 12px;letter-spacing:-.01em}
+h3{font-size:1.02rem;margin:28px 0 8px}
+p{margin:0 0 14px}
+table{width:100%;border-collapse:collapse;margin:14px 0 22px;font-size:.93rem}
+th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid #182027;
+ vertical-align:top}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);
+ font-weight:700}
+code{font-family:var(--mono);font-size:.88em;color:#a9c8de}
+.pill{font-family:var(--mono);font-size:.7rem;font-weight:700;color:#07100b;
+ border-radius:5px;padding:.15rem .45rem}
+.R0{background:var(--r0)}.R1{background:var(--r1)}.R2{background:var(--r2)}
+.R3{background:var(--r3)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+ padding:18px 20px;margin:20px 0}
+.panel h3{margin-top:0}
+ul{margin:0 0 14px;padding-left:1.2rem}
+li{margin:.3rem 0}
+.warn{border-color:#4a3a1c;background:#18140c}
+footer{border-top:1px solid var(--line);margin-top:54px;padding-top:18px;
+ color:var(--mut);font-size:.84rem}
+a{color:#8fc3e6}
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">OCTA-VK-1 · Observe · Connect · Transform · Adapt</p>
+  <h1>One press.<span>One signed, single-use approval.</span></h1>
+  <p class="lede">A USB device that holds the authority to act on a computer.
+  You speak a request; it scores the risk, shows you a dry run, reads the
+  destructive steps back aloud, and mints one approval bound to that machine,
+  that plan and that preview. Anything outside it is refused — including by
+  the agent holding the approval.</p>
+</header>
+<main>
+  <img class="hero" src="press/hero.png"
+       alt="The OCTA Voice Key plugged into a port block beside a laptop, its LED ring lit, the laptop screen showing a two-step plan scored R2 and R3">
+
+  <div class="cta">
+    <a class="btn go" href="demo/scene.html">▶ Watch the 22-second film</a>
+    <a class="btn" href="demo/device.html">Try the device and its gate</a>
+  </div>
+  <p class="sub">Both run in your browser. Nothing is downloaded, no 3D
+  library, no audio files — every face is projected and every sound
+  synthesised in the page. Sound needs one click, because browsers require
+  it.</p>
+
+  <div class="panel warn">
+    <h3>Read this before anything else</h3>
+    <p><strong>No hardware exists.</strong> Every electrical, thermal and
+    latency figure here is modelled, not measured, and the images are
+    renders. The behaviour runs in simulation under 455 test functions and
+    22 machine-checked Coq proofs. Where a number is modelled rather than
+    measured, the specification says so on the line it appears.</p>
+    <p style="margin:0">That sentence is the product. A governance device
+    whose own claims are not checkable is worth nothing.</p>
+  </div>
+
+  <h2>What it refuses, and when</h2>
+  <p>Every action a host can request carries a risk class from a catalogue of
+  <strong>120 typed actions</strong>. An action not in the catalogue is
+  refused — <code>DENY:untyped</code> — rather than guessed at.</p>
+  <table>
+    <thead><tr><th>Class</th><th>Signed approval</th><th>Dry run first</th>
+      <th>Read aloud</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill R0">R0</span></td><td>—</td><td>—</td><td>—</td>
+        <td><code>inspect.ram</code></td></tr>
+      <tr><td><span class="pill R1">R1</span></td><td>required</td><td>—</td><td>—</td>
+        <td><code>devenv.python</code></td></tr>
+      <tr><td><span class="pill R2">R2</span></td><td>required</td><td>required</td><td>—</td>
+        <td><code>network.firewall_rule</code></td></tr>
+      <tr><td><span class="pill R3">R3</span></td><td>required</td><td>required</td>
+        <td>required</td><td><code>storage.format_volume</code></td></tr>
+    </tbody>
+  </table>
+  <p>The approval token binds, inside the signature: the exact action, the
+  plan hash, the preview hash, the machine fingerprint, an expiry, a
+  single-use value and an opaque operator reference. Change any one of them
+  after the press and the gate refuses. There are
+  <strong>23 distinct refusal reasons</strong>, each reported by name.</p>
+
+  <img class="hero" src="press/hero-refused.png"
+       alt="The same scene with the LED ring red and the laptop showing DENY:resource_mismatch — the agent asked for a volume that was not the one approved">
+  <p class="sub">The agent held a valid approval and asked for
+  <code>/dev/sda1</code>. The approval named <code>/dev/sdb1</code>. The act
+  presented is not the act approved, to the byte, so the gate refuses —
+  <code>DENY:resource_mismatch</code>.</p>
+
+  <h2>Why it is not a security key</h2>
+  <p>A security key proves <em>who you are</em>. This one holds <em>what you
+  authorised</em>. Authentication and authorisation are different problems,
+  and the second is the one an agent on your laptop creates.</p>
+
+  <h2>What the record can and cannot show</h2>
+  <p>Every decision lands in a signed, hash-chained journal on the device,
+  carrying the firmware, the policy digest in force, the key identifier and
+  an <strong>opaque operator reference</strong> — never a name, an address or
+  an email. The mapping to a person lives in the operator's own directory, so
+  losing the stick discloses nothing.</p>
+  <p>The export grades <strong>L4</strong> on the public Verifiable Log
+  Checker. <strong>L5 is not claimable and should not be:</strong> the device
+  writes its own journal, and a self-reported log caps at L4 by rule.
+  Reaching L5 needs an independent witness. Saying so is more useful than a
+  claim would be.</p>
+
+  <h2>Pilots</h2>
+  <p>The device cannot be piloted — there is no hardware, and a hardware
+  pilot for a device that has never been built is the kind of claim this
+  project exists to catch. What is on offer is a <strong>paid design
+  partnership</strong>, plus two software pilots that can start next
+  week.</p>
+  <p><a class="btn" href="PILOT.md">What a pilot actually consists of →</a></p>
+
+  <h2>The documents</h2>
+  <ul>
+    <li><a href="SPEC.md">SPEC.md</a> — the specification, including §9,
+      what it does not promise.</li>
+    <li><a href="PILOT.md">PILOT.md</a> — pilots and the design
+      partnership.</li>
+    <li><a href="https://github.com/MattyIceMatrix/vlc-1">vlc-1</a> — the
+      completeness specification this device's journal is graded against.
+      Public, CC0.</li>
+  </ul>
+
+  <footer>
+    <p>OCTA-VK-1 · firmware 0.1.0 · specification v0.1, 3 December 2026.
+    Built by <a href="https://github.com/MattyIceMatrix">Matthew Moore</a>
+    in Kaiserslautern.</p>
+    <p>Not legal advice, not a certification, not an offer. Simulated
+    throughout.</p>
+  </footer>
+</main>
+</body>
+</html>
