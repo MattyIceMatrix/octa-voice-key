@@ -9,7 +9,7 @@ Observe, Connect, Transform, Adapt.
 > The behaviour described below runs in simulation under 455 test functions and
 > 22 machine-checked Coq proofs. Where a number is modelled rather than
 > measured, this document says so on the line it appears. The full status page, the
-> design document and all 329 audit findings live in the private working
+> design document and every audit finding live in the private working
 > repository; ask and they travel under NDA.
 
 ## 1. What it is
