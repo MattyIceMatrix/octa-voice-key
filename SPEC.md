@@ -6,7 +6,7 @@ Observe, Connect, Transform, Adapt.
 
 > **Nothing in this document has been built.** Every electrical, thermal and
 > latency figure is modelled, not measured, and the first unit does not exist.
-> The behaviour described below runs in simulation under 467 test functions and
+> The behaviour described below runs in simulation under 478 test functions and
 > 22 machine-checked Coq proofs. Where a number is modelled rather than
 > measured, this document says so on the line it appears. The full status page, the
 > design document and every audit finding live in the private working
