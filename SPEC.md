@@ -6,7 +6,7 @@ Observe, Connect, Transform, Adapt.
 
 > **Nothing in this document has been built.** Every electrical, thermal and
 > latency figure is modelled, not measured, and the first unit does not exist.
-> The behaviour described below runs in simulation under 455 test functions and
+> The behaviour described below runs in simulation under 467 test functions and
 > 22 machine-checked Coq proofs. Where a number is modelled rather than
 > measured, this document says so on the line it appears. The full status page, the
 > design document and every audit finding live in the private working
@@ -84,8 +84,11 @@ is a product decision rather than a code change.
 ## 6. Interfaces
 
 - **USB-C**, USB 3.2 Gen 2 minimum. The stick enumerates as a network device.
-- **BLE**, through a polymer RF cap at the plug end — a sealed aluminium box
-  is a Faraday cage, so the radio needs a window.
+- **No radio in v1.** Decision 049, approved 30 November 2026: v1 ships with
+  a contact bearer and no BLE. That is deliberate — it removes the RED and
+  EN 18031 regime from the critical path. BLE is a v2 decision, and the
+  protocol is already bearer-agnostic, so adding it later is a hardware and
+  compliance change rather than a redesign.
 - **Audio in**: dual MEMS microphone array on a 40 mm beamforming baseline.
 - **Audio out**: a sealed 24 × 18 × 6 mm acoustic chamber behind a 5 × 3 grid
   of Ø1.0 mm perforations, so the device can say a destructive step aloud.
@@ -114,8 +117,10 @@ describing something this device does not do.
 Nine CE regimes are mapped in the design document, with the dates and
 what each one means for this device. The ones with teeth:
 
-- **RED cybersecurity** — mandatory since 1 August 2025, because the Link is
-  a radio.
+- **RED cybersecurity** — mandatory since 1 August 2025 for radio equipment.
+  **v1 has no radio, so this does not apply to the box**; it applies to the
+  separate OCTA Link if and when that ships with BLE, and to any v2 of this
+  device that adds one.
 - **Battery Regulation** Art. 11 — **18 February 2027**, per unit. The sealed
   shell and the internal cell are in conflict with it and the decision is
   open; three costed routes exist, with their real costs.
