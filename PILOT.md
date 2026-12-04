@@ -91,12 +91,12 @@ obligation, and would rather shape the catalogue than receive it.
 **What they get:**
 
 - The full simulator — 122 typed actions, the policy, the gate with its 24
-  refusal reasons, 581 test functions.
+  refusal reasons, 601 test functions.
 - Two running demos: the device and the gate as an interactive, and a
   twenty-two second film of the flow.
 - the design document, the threat model, the security note, and the journal format with
   the export the public **Verifiable Log Checker** grades.
-- The audit log. All 421 findings, including every one of the author's own
+- The audit log. All 429 findings, including every one of the author's own
   errors, numbered — and the 22 machine-checked Coq proofs the gate's
   properties rest on, each one mapped to a theorem in its own file.
 
