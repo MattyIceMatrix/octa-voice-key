@@ -96,7 +96,7 @@ obligation, and would rather shape the catalogue than receive it.
   twenty-two second film of the flow.
 - the design document, the threat model, the security note, and the journal format with
   the export the public **Verifiable Log Checker** grades.
-- The audit log. All 418 findings, including every one of the author's own
+- The audit log. All 421 findings, including every one of the author's own
   errors, numbered — and the 22 machine-checked Coq proofs the gate's
   properties rest on, each one mapped to a theorem in its own file.
 
