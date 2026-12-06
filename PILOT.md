@@ -91,7 +91,7 @@ obligation, and would rather shape the catalogue than receive it.
 **What they get:**
 
 - The full simulator — 122 typed actions, the policy, the gate with its 24
-  refusal reasons, 601 test functions.
+  refusal reasons, 618 test functions.
 - Two running demos: the device and the gate as an interactive, and a
   twenty-two second film of the flow.
 - the design document, the threat model, the security note, and the journal format with

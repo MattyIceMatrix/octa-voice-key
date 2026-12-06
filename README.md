@@ -17,7 +17,7 @@ Observe, Connect, Transform, Adapt.
 
 Every electrical, thermal and latency figure in this repository is
 **modelled, not measured**, and every image is a render. The behaviour runs
-in simulation under 601 test functions and 22 machine-checked Coq proofs.
+in simulation under 618 test functions and 22 machine-checked Coq proofs.
 Where a number is modelled rather than measured, the specification says so
 on the line it appears.
 
