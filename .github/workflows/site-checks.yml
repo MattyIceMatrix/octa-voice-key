@@ -1,0 +1,20 @@
+name: site-checks
+# Checks the public pages: balanced HTML, local links resolve, no unqualified
+# certification/quantum/compliance claims, and "Simulated" on every product page.
+# Read-only: the job reads the checkout and installs nothing.
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: site checks
+        run: python3 -I .github/scripts/check_site.py
